@@ -1,0 +1,23 @@
+node_modules
+.env
+dist
+*.log
+*.err.log
+
+# local env files
+.env.*
+!.env.example
+
+# dependency directories in subprojects
+**/node_modules/
+
+# build outputs
+build/
+coverage/
+.expo/
+.expo-shared/
+web-build/
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
