@@ -3,6 +3,8 @@ node_modules
 dist
 *.log
 *.err.log
+dist-export/
+expo-qr*.png
 
 # local env files
 .env.*
@@ -17,6 +19,7 @@ coverage/
 .expo/
 .expo-shared/
 web-build/
+*.hbc
 
 # OS/editor noise
 .DS_Store

@@ -2,20 +2,47 @@ import { create } from "zustand";
 import axiosInstance from "../lib/axios";
 import { getErrorMessage } from "../lib/errors";
 import { getSocket } from "../lib/socket";
+import { getDisplayName } from "../lib/users";
 
-let messageListener = null;
+let realtimeListener = null;
+
+const findUserById = (users, userId) =>
+  users.find((user) => String(user?._id) === String(userId)) || null;
+
+const moveUserToFront = (users, nextUser) => {
+  if (!nextUser?._id) {
+    return users;
+  }
+
+  const remainingUsers = users.filter((user) => String(user?._id) !== String(nextUser._id));
+  return [nextUser, ...remainingUsers];
+};
 
 export const useChatStore = create((set, get) => ({
   allContacts: [],
   chats: [],
   messages: [],
   selectedUser: null,
+  unreadCounts: {},
+  incomingNotification: null,
   activeTab: "chats",
   isUsersLoading: false,
   isMessagesLoading: false,
 
   setActiveTab: (tab) => set({ activeTab: tab }),
   setSelectedUser: (user) => set({ selectedUser: user }),
+  clearIncomingNotification: () => set({ incomingNotification: null }),
+  markConversationAsRead: (userId) =>
+    set((state) => {
+      if (!state.unreadCounts[userId]) {
+        return state;
+      }
+
+      const unreadCounts = { ...state.unreadCounts };
+      delete unreadCounts[userId];
+
+      return { unreadCounts };
+    }),
 
   getMyContacts: async () => {
     set({ isUsersLoading: true });
@@ -65,9 +92,15 @@ export const useChatStore = create((set, get) => ({
     try {
       const response = await axiosInstance.post(`/message/send/${receiverId}`, { text, image });
 
-      set((state) => ({
-        messages: [...state.messages, response.data],
-      }));
+      set((state) => {
+        const receiver =
+          findUserById(state.chats, receiverId) || findUserById(state.allContacts, receiverId);
+
+        return {
+          messages: [...state.messages, response.data],
+          chats: receiver ? moveUserToFront(state.chats, receiver) : state.chats,
+        };
+      });
 
       return response.data;
     } catch (error) {
@@ -75,46 +108,63 @@ export const useChatStore = create((set, get) => ({
     }
   },
 
-  subscribeToMessages: (userId) => {
+  initRealtimeMessages: () => {
     const socket = getSocket();
-    if (!socket) {
+    if (!socket || realtimeListener) {
       return;
     }
 
-    get().unsubscribeFromMessages();
-
-    messageListener = (newMessage) => {
-      const isConversationMessage =
-        String(newMessage?.senderId) === String(userId) ||
-        String(newMessage?.receiverId) === String(userId);
-
-      if (!isConversationMessage) {
-        return;
-      }
+    realtimeListener = (newMessage) => {
+      const senderId = String(newMessage?.senderId || "");
+      const senderUser =
+        findUserById(get().chats, senderId) || findUserById(get().allContacts, senderId);
 
       set((state) => {
         const alreadyAdded = state.messages.some((message) => message._id === newMessage._id);
+        const selectedUserId = String(state.selectedUser?._id || "");
+        const nextSenderUser =
+          findUserById(state.chats, senderId) || findUserById(state.allContacts, senderId);
+        const nextChats = nextSenderUser ? moveUserToFront(state.chats, nextSenderUser) : state.chats;
 
         if (alreadyAdded) {
-          return state;
+          return { chats: nextChats };
+        }
+
+        if (selectedUserId && selectedUserId === senderId) {
+          return {
+            chats: nextChats,
+            messages: [...state.messages, newMessage],
+          };
         }
 
         return {
-          messages: [...state.messages, newMessage],
+          chats: nextChats,
+          unreadCounts: {
+            ...state.unreadCounts,
+            [senderId]: (state.unreadCounts[senderId] || 0) + 1,
+          },
+          incomingNotification: {
+            id: newMessage._id || `${senderId}-${Date.now()}`,
+            senderId,
+            user: nextSenderUser || { _id: senderId },
+            title: nextSenderUser ? getDisplayName(nextSenderUser) : "New message",
+            body: newMessage?.text?.trim() || "Sent you an image",
+          },
         };
       });
     };
 
-    socket.on("newMessage", messageListener);
+    socket.on("newMessage", realtimeListener);
   },
 
-  unsubscribeFromMessages: () => {
+  cleanupRealtimeMessages: () => {
     const socket = getSocket();
 
-    if (socket && messageListener) {
-      socket.off("newMessage", messageListener);
+    if (socket && realtimeListener) {
+      socket.off("newMessage", realtimeListener);
     }
 
-    messageListener = null;
+    realtimeListener = null;
+    set({ incomingNotification: null });
   },
 }));

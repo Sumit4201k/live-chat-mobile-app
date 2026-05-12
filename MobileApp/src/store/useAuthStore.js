@@ -4,6 +4,7 @@ import axiosInstance, { TOKEN_KEY } from "../lib/axios";
 import { extractAuthPayload } from "../lib/auth";
 import { getErrorMessage } from "../lib/errors";
 import { connectSocket, disconnectSocket } from "../lib/socket";
+import { useChatStore } from "./useChatStore";
 
 export const useAuthStore = create((set, get) => ({
   authUser: null,
@@ -17,10 +18,13 @@ export const useAuthStore = create((set, get) => ({
       return null;
     }
 
-    return connectSocket({
+    const socket = connectSocket({
       token,
       onOnlineUsers: (userIds) => set({ onlineUsers: userIds }),
     });
+
+    useChatStore.getState().initRealtimeMessages();
+    return socket;
   },
 
   checkAuth: async () => {
@@ -39,6 +43,7 @@ export const useAuthStore = create((set, get) => ({
       await get().connectSocket(token);
     } catch (error) {
       await SecureStore.deleteItemAsync(TOKEN_KEY);
+      useChatStore.getState().cleanupRealtimeMessages();
       disconnectSocket();
       set({ authUser: null, onlineUsers: [] });
     } finally {
@@ -95,6 +100,7 @@ export const useAuthStore = create((set, get) => ({
       // Clearing local auth state is enough even if the backend cookie is absent.
     } finally {
       await SecureStore.deleteItemAsync(TOKEN_KEY);
+      useChatStore.getState().cleanupRealtimeMessages();
       disconnectSocket();
       set({ authUser: null, onlineUsers: [] });
     }

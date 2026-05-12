@@ -1,12 +1,14 @@
 {
   "name": "live-chat",
   "version": "1.0.0",
-  "description": "A real-time mobile chat application with an Expo client and Node.js backend.",
+  "description": "Real-time chat app with an Expo mobile client and Node.js backend.",
   "main": "index.js",
   "scripts": {
-    "start": "cd Backend && npm start"
+    "start": "cd Backend && npm start",
+    "backend": "cd Backend && npm run dev",
+    "mobile": "cd MobileApp && npm start"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC"
+  "license": "MIT"
 }
