@@ -125,7 +125,6 @@ export const logout = async (req,  res )=>{
     res.cookie("jwt","",{maxAge:0})
  return res.status(200).json({message:"logOut sucess fully"})
 }
-
 export const updateProfilePicture = async (req,res) =>{
 
     try {

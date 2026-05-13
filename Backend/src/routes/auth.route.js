@@ -13,6 +13,7 @@ Router.post("/login",login)
 
 Router.post("/logout",logout)
 
+
 //protected routes 
 
 Router.put("/update-profile-picture",protect,updateProfilePicture)
