@@ -14,6 +14,10 @@ export default function App() {
     checkAuth();
   }, [checkAuth]);
 
+  useEffect(() => {
+    // notifications disabled for Expo Go; keep simple in-app banner
+  }, []);
+
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
