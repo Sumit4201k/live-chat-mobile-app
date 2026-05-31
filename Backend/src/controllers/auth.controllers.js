@@ -1,175 +1,157 @@
+import bcrypt from "bcryptjs";
 import { sendWelcomeemail } from "../emails/emailHandler.js";
 import cloudinary from "../lib/cloudinary.js";
 import { ENV } from "../lib/env.js";
-import { generateToken } from "../lib/utils.js"
+import { generateToken } from "../lib/utils.js";
 import User from "../models/User.model.js";
-import bcrypt from "bcryptjs"
+
+const escapeRegExp = (value = "") => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const normalizeEmail = (value) => value?.trim().toLowerCase();
+
+const findUserByEmail = (email) => {
+    const normalizedEmail = normalizeEmail(email);
+
+    if (!normalizedEmail) {
+        return null;
+    }
+
+    return User.findOne({
+        Email: { $regex: new RegExp(`^${escapeRegExp(normalizedEmail)}$`, "i") },
+    });
+};
 
 const buildAuthResponse = (user, token) => ({
     user,
     token,
     ...user,
-})
+});
 
+export const signUp = async (req, res) => {
+    const { Fullname, Email, Password } = req.body;
 
-export const signUp = async (req,res)=>{
-
-    const{Fullname , Email , Password } = req.body;
     try {
-    
-            if (!Fullname?.trim()) {
-        return res.status(400).json({ message: "Fullname is required" });
+        const normalizedEmail = normalizeEmail(Email);
+
+        if (!Fullname?.trim()) {
+            return res.status(400).json({ message: "Fullname is required" });
         }
 
-        if (!Email?.trim()) {
-        return res.status(400).json({ message: "Email is required" });
+        if (!normalizedEmail) {
+            return res.status(400).json({ message: "Email is required" });
         }
 
         if (!Password?.trim()) {
-        return res.status(400).json({ message: "Password is required" });
+            return res.status(400).json({ message: "Password is required" });
         }
 
-         if (Password.length < 6) {
-          return res.status(400).json({ message: "Password must be at least 6 characters" });
+        if (Password.length < 6) {
+            return res.status(400).json({ message: "Password must be at least 6 characters" });
         }
-    
-        // check if emailis valid: regex
+
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(Email)) {
-          return res.status(400).json({ message: "Invalid email format" });
+        if (!emailRegex.test(normalizedEmail)) {
+            return res.status(400).json({ message: "Invalid email format" });
         }
 
-        const user = await User.findOne({Email})
-
+        const user = await findUserByEmail(normalizedEmail);
         if (user) {
             return res.status(400).json({ message: "Email already exists" });
         }
 
-        const salt =  await bcrypt.genSalt(10)
-        const hashPassword = await bcrypt.hash(Password,salt)
+        const salt = await bcrypt.genSalt(10);
+        const hashPassword = await bcrypt.hash(Password, salt);
 
         const newUser = new User({
             Fullname,
-            Email: Email.toLowerCase(),
-            Password:hashPassword
-        })
+            Email: normalizedEmail,
+            Password: hashPassword,
+        });
 
-        if (newUser) {
-            const savedUser = await newUser.save();
-            const token = await generateToken(newUser._id,res)
-            const userPayload = {
-                _id:newUser._id,
-                Fullname :newUser.Fullname,
-                Email:newUser.Email.toLowerCase(),
-                profilePic:newUser.profilePic
-            }
+        const savedUser = await newUser.save();
+        const token = await generateToken(savedUser._id, res);
+        const userPayload = {
+            _id: savedUser._id,
+            Fullname: savedUser.Fullname,
+            Email: savedUser.Email,
+            profilePic: savedUser.profilePic,
+        };
 
-            res.status(201).json(buildAuthResponse(userPayload, token))
+        res.status(201).json(buildAuthResponse(userPayload, token));
 
-            try {
-                await sendWelcomeemail(savedUser.Email,savedUser.Fullname,ENV.CLIENT_URL)
-            } catch (error) {
-                console.log("FAILED TO SEND EMAIL IN AUTH");
-                
-            }
-
-        } else {
-
-            res.status(400).json({message:"invalid user data "})
+        try {
+            await sendWelcomeemail(savedUser.Email, savedUser.Fullname, ENV.CLIENT_URL);
+        } catch {
+            console.log("FAILED TO SEND EMAIL IN AUTH");
         }
     } catch (error) {
         console.error("SIGNUP ERROR:", error.message);
-        return res.status(500).json({ message: "Internal Server Error" });;
+        return res.status(500).json({ message: "Internal Server Error" });
     }
+};
 
-
-}
-
-export const login = async (req,res)=>{
-    const {Email , Password} = req.body;
+export const login = async (req, res) => {
+    const { Email, Password } = req.body;
 
     try {
-        const user =  await User.findOne({Email})
+        const user = await findUserByEmail(Email);
+
         if (!user) {
-            
-          return  res.status(400).json({ message: "Invalid credentials" })
-
+            return res.status(400).json({ message: "Invalid credentials" });
         }
 
-        const isPasswordcorrect = await bcrypt.compare(Password,user.Password)
-        if(!isPasswordcorrect) {
-           return res.status(400).json({ message: "Invalid credentials" })
+        const isPasswordcorrect = await bcrypt.compare(Password, user.Password);
+        if (!isPasswordcorrect) {
+            return res.status(400).json({ message: "Invalid credentials" });
         }
 
-        const token = await generateToken(user._id,res)
+        const token = await generateToken(user._id, res);
         const userPayload = {
-            _id:user._id,
-            Fullname :user.Fullname,
-            Email:user.Email.toLowerCase(),
-            profilePic:user.profilePic
-        }
+            _id: user._id,
+            Fullname: user.Fullname,
+            Email: user.Email,
+            profilePic: user.profilePic,
+        };
 
-        res.status(200).json(buildAuthResponse(userPayload, token))
-
-
-
+        res.status(200).json(buildAuthResponse(userPayload, token));
     } catch (error) {
         console.error("LOGIN ERROR:", error.message);
         return res.status(500).json({ message: "Internal Server Error" });
     }
+};
 
-}
+export const logout = async (req, res) => {
+    res.cookie("jwt", "", { maxAge: 0 });
+    return res.status(200).json({ message: "logOut sucess fully" });
+};
 
-export const logout = async (req,  res )=>{
-
-    res.cookie("jwt","",{maxAge:0})
- return res.status(200).json({message:"logOut sucess fully"})
-}
-export const updateProfilePicture = async (req,res) =>{
-
+export const updateProfilePicture = async (req, res) => {
     try {
-        const { profilePicture, profilePic } = req.body
-        const imageToUpload = profilePicture || profilePic
+        const { profilePicture, profilePic } = req.body;
+        const imageToUpload = profilePicture || profilePic;
 
         if (!imageToUpload) {
-            return res.status(400).json({ message: "profile pic not uploaded" })
+            return res.status(400).json({ message: "profile pic not uploaded" });
         }
-    
-        const userID = req.user._id
-    
-        const uplodedProfilepic  = await cloudinary.uploader.upload(imageToUpload, {
+
+        const userID = req.user._id;
+
+        const uploadedProfilePic = await cloudinary.uploader.upload(imageToUpload, {
             folder: "live-chat/profiles",
             resource_type: "image",
-            transformation: [{ width: 1024, height: 1024, crop: "limit", quality: "auto:good" }]
-        })
-        
+            transformation: [{ width: 1024, height: 1024, crop: "limit", quality: "auto:good" }],
+        });
+
         const user = await User.findByIdAndUpdate(
             userID,
             {
-                profilePic: uplodedProfilepic.secure_url
+                profilePic: uploadedProfilePic.secure_url,
             },
             { new: true }
-        ).select("-Password")
+        ).select("-Password");
 
-        res.status(200).json({user})
-    
+        res.status(200).json({ user });
     } catch (error) {
-        console.error("UPDATE PROFILE ERROR:", error.message)
-        res.status(500).json({ message: error.message || "error in profile pic update" })
+        console.error("UPDATE PROFILE ERROR:", error.message);
+        res.status(500).json({ message: error.message || "error in profile pic update" });
     }
-
-}
-
-/* note for my self for an error
-What was happening:
-
-The client sent profilePic, while the backend was expecting profilePicture.
-
-That same backend handler also had:
-
-req.status(...) instead of res.status(...)
-
-missing await on findByIdAndUpdate
-
-invalid select(-Password) usage
- */
+};
