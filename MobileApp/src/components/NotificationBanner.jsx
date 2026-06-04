@@ -1,14 +1,18 @@
 import { useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { getAppTheme } from "../lib/theme";
 import { navigationRef } from "../lib/navigation";
 import { useChatStore } from "../store/useChatStore";
+import { useThemeStore } from "../store/useThemeStore";
 
 export default function NotificationBanner() {
   const incomingNotification = useChatStore((state) => state.incomingNotification);
   const clearIncomingNotification = useChatStore((state) => state.clearIncomingNotification);
   const markConversationAsRead = useChatStore((state) => state.markConversationAsRead);
   const setSelectedUser = useChatStore((state) => state.setSelectedUser);
+  const theme = useThemeStore((state) => state.theme);
+  const colors = getAppTheme(theme).colors;
 
   useEffect(() => {
     if (!incomingNotification?.id) {
@@ -43,11 +47,11 @@ export default function NotificationBanner() {
   return (
     <SafeAreaView pointerEvents="box-none" style={styles.safeArea}>
       <View pointerEvents="box-none" style={styles.container}>
-        <Pressable onPress={handleOpenChat} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-          <Text style={styles.title} numberOfLines={1}>
+        <Pressable onPress={handleOpenChat} style={({ pressed }) => [styles.card, { backgroundColor: colors.primary, borderColor: colors.primaryStrong }, pressed && styles.pressed]}>
+          <Text style={[styles.title, { color: colors.onPrimary }]} numberOfLines={1}>
             {incomingNotification.title}
           </Text>
-          <Text style={styles.body} numberOfLines={2}>
+          <Text style={[styles.body, { color: colors.primarySoft }]} numberOfLines={2}>
             {incomingNotification.body}
           </Text>
         </Pressable>
@@ -72,9 +76,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: "#155e75",
     borderWidth: 1,
-    borderColor: "#67e8f9",
     shadowColor: "#000",
     shadowOpacity: 0.18,
     shadowRadius: 12,
@@ -85,13 +87,11 @@ const styles = StyleSheet.create({
     opacity: 0.9,
   },
   title: {
-    color: "#ecfeff",
     fontSize: 15,
     fontWeight: "800",
   },
   body: {
     marginTop: 4,
-    color: "#cffafe",
     fontSize: 13,
     lineHeight: 18,
   },

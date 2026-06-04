@@ -1,25 +1,30 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Avatar from "./Avatar";
+import { getAppTheme } from "../lib/theme";
 import { getDisplayName, getEmail } from "../lib/users";
+import { useThemeStore } from "../store/useThemeStore";
 
 export default function UserListItem({ user, isOnline, unreadCount = 0, onPress }) {
+  const theme = useThemeStore((state) => state.theme);
+  const colors = getAppTheme(theme).colors;
+
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && styles.pressed]}>
       <View style={styles.avatarWrap}>
         <Avatar user={user} />
-        <View style={[styles.dot, isOnline ? styles.online : styles.offline]} />
+        <View style={[styles.dot, { borderColor: colors.background }, isOnline ? { backgroundColor: colors.online } : { backgroundColor: colors.offline }]} />
       </View>
       <View style={styles.copy}>
-        <Text style={styles.name} numberOfLines={1}>
+        <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
           {getDisplayName(user)}
         </Text>
-        <Text style={styles.meta} numberOfLines={1}>
+        <Text style={[styles.meta, { color: colors.textMuted }]} numberOfLines={1}>
           {isOnline ? "Online now" : getEmail(user)}
         </Text>
       </View>
       {unreadCount ? (
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text>
+        <View style={[styles.badge, { backgroundColor: colors.primary }]}>
+          <Text style={[styles.badgeText, { color: colors.onPrimary }]}>{unreadCount > 99 ? "99+" : unreadCount}</Text>
         </View>
       ) : null}
     </Pressable>
@@ -33,9 +38,7 @@ const styles = StyleSheet.create({
     gap: 14,
     padding: 14,
     borderRadius: 20,
-    backgroundColor: "#0f172a",
     borderWidth: 1,
-    borderColor: "#1e293b",
   },
   pressed: {
     opacity: 0.88,
@@ -51,13 +54,6 @@ const styles = StyleSheet.create({
     height: 12,
     borderRadius: 999,
     borderWidth: 2,
-    borderColor: "#0f172a",
-  },
-  online: {
-    backgroundColor: "#22c55e",
-  },
-  offline: {
-    backgroundColor: "#475569",
   },
   copy: {
     flex: 1,
@@ -67,22 +63,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: "#0891b2",
     alignItems: "center",
   },
   badgeText: {
-    color: "#ecfeff",
     fontSize: 12,
     fontWeight: "800",
   },
   name: {
-    color: "#f8fafc",
     fontSize: 16,
     fontWeight: "700",
   },
   meta: {
     marginTop: 3,
-    color: "#94a3b8",
     fontSize: 13,
   },
 });
