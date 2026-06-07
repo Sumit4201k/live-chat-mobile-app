@@ -1,8 +1,10 @@
-import { NavigationContainer, DarkTheme } from "@react-navigation/native";
+import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import NotificationBanner from "../components/NotificationBanner";
+import { getAppTheme } from "../lib/theme";
 import { navigationRef } from "../lib/navigation";
 import { useAuthStore } from "../store/useAuthStore";
+import { useThemeStore } from "../store/useThemeStore";
 import LoginScreen from "../screens/LoginScreen";
 import SignupScreen from "../screens/SignupScreen";
 import HomeScreen from "../screens/HomeScreen";
@@ -11,19 +13,10 @@ import ProfileScreen from "../screens/ProfileScreen";
 
 const Stack = createNativeStackNavigator();
 
-const navTheme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    background: "#020617",
-    card: "#020617",
-    border: "#0f172a",
-    primary: "#22d3ee",
-  },
-};
-
 export default function AppNavigator() {
   const authUser = useAuthStore((state) => state.authUser);
+  const theme = useThemeStore((state) => state.theme);
+  const navTheme = getAppTheme(theme).navigationTheme;
 
   return (
     <>

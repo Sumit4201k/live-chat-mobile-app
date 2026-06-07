@@ -1,62 +1,66 @@
 import { useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { getAppTheme } from "../lib/theme";
 import { useAuthStore } from "../store/useAuthStore";
+import { useThemeStore } from "../store/useThemeStore";
 
 export default function SignupScreen({ navigation }) {
   const signup = useAuthStore((state) => state.signup);
   const isLoading = useAuthStore((state) => state.isLoading);
+  const theme = useThemeStore((state) => state.theme);
+  const colors = getAppTheme(theme).colors;
   const [formData, setFormData] = useState({ Fullname: "", Email: "", Password: "" });
 
   const handleSignup = async () => {
     try {
-      await signup(formData);
+      await signup({ ...formData, Email: formData.Email.trim().toLowerCase() });
     } catch (error) {
       Alert.alert("Signup failed", error.message);
     }
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <KeyboardAvoidingView style={[styles.container, { backgroundColor: colors.background }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={styles.hero}>
-          <Text style={styles.eyebrow}>Live Chat</Text>
-          <Text style={styles.title}>Create your account</Text>
-          <Text style={styles.subtitle}>Start messaging from mobile with the same backend and real-time channels.</Text>
+          <Text style={[styles.eyebrow, { color: colors.primaryStrong }]}>Live Chat</Text>
+          <Text style={[styles.title, { color: colors.text }]}>Create your account</Text>
+          <Text style={[styles.subtitle, { color: colors.textMuted }]}>Start messaging from mobile with the same backend and real-time channels.</Text>
         </View>
 
-        <View style={styles.panel}>
+        <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <TextInput
             value={formData.Fullname}
             onChangeText={(Fullname) => setFormData((current) => ({ ...current, Fullname }))}
             placeholder="Full name"
-            placeholderTextColor="#64748b"
-            style={styles.input}
+            placeholderTextColor={colors.textSoft}
+            style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
           />
           <TextInput
             value={formData.Email}
             onChangeText={(Email) => setFormData((current) => ({ ...current, Email }))}
             placeholder="Email"
-            placeholderTextColor="#64748b"
+            placeholderTextColor={colors.textSoft}
             autoCapitalize="none"
             keyboardType="email-address"
-            style={styles.input}
+            style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
           />
           <TextInput
             value={formData.Password}
             onChangeText={(Password) => setFormData((current) => ({ ...current, Password }))}
             placeholder="Password"
-            placeholderTextColor="#64748b"
+            placeholderTextColor={colors.textSoft}
             secureTextEntry
-            style={styles.input}
+            style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
           />
 
-          <Pressable style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]} disabled={isLoading} onPress={handleSignup}>
-            <Text style={styles.buttonText}>{isLoading ? "Creating account..." : "Create Account"}</Text>
+          <Pressable style={({ pressed }) => [styles.button, { backgroundColor: colors.primary }, pressed && styles.buttonPressed]} disabled={isLoading} onPress={handleSignup}>
+            <Text style={[styles.buttonText, { color: colors.onPrimary }]}>{isLoading ? "Creating account..." : "Create Account"}</Text>
           </Pressable>
 
           <Pressable onPress={() => navigation.navigate("Login")}>
-            <Text style={styles.link}>Already have an account? Sign in</Text>
+            <Text style={[styles.link, { color: colors.primarySoft }]}>Already have an account? Sign in</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -67,20 +71,17 @@ export default function SignupScreen({ navigation }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#020617",
   },
   container: {
     flex: 1,
     paddingHorizontal: 24,
     paddingBottom: 32,
     justifyContent: "center",
-    backgroundColor: "#020617",
   },
   hero: {
     marginBottom: 28,
   },
   eyebrow: {
-    color: "#22d3ee",
     fontSize: 14,
     fontWeight: "700",
     textTransform: "uppercase",
@@ -88,7 +89,6 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   title: {
-    color: "#f8fafc",
     fontSize: 34,
     fontWeight: "800",
   },
@@ -101,25 +101,19 @@ const styles = StyleSheet.create({
   panel: {
     padding: 20,
     borderRadius: 24,
-    backgroundColor: "#0f172a",
     borderWidth: 1,
-    borderColor: "#1e293b",
     gap: 14,
   },
   input: {
     borderRadius: 16,
-    backgroundColor: "#020617",
     borderWidth: 1,
-    borderColor: "#1e293b",
     paddingHorizontal: 16,
     paddingVertical: 14,
-    color: "#f8fafc",
     fontSize: 15,
   },
   button: {
     marginTop: 8,
     borderRadius: 16,
-    backgroundColor: "#0891b2",
     paddingVertical: 15,
     alignItems: "center",
   },
@@ -127,14 +121,12 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   buttonText: {
-    color: "#ecfeff",
     fontSize: 16,
     fontWeight: "700",
   },
   link: {
     marginTop: 6,
     textAlign: "center",
-    color: "#67e8f9",
     fontSize: 14,
     fontWeight: "600",
   },

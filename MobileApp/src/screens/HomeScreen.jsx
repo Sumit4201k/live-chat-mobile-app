@@ -3,9 +3,11 @@ import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleShe
 import { SafeAreaView } from "react-native-safe-area-context";
 import Avatar from "../components/Avatar";
 import UserListItem from "../components/UserListItem";
+import { getAppTheme } from "../lib/theme";
 import { getDisplayName, getEmail } from "../lib/users";
 import { useAuthStore } from "../store/useAuthStore";
 import { useChatStore } from "../store/useChatStore";
+import { useThemeStore } from "../store/useThemeStore";
 
 export default function HomeScreen({ navigation }) {
   const authUser = useAuthStore((state) => state.authUser);
@@ -22,6 +24,8 @@ export default function HomeScreen({ navigation }) {
   const getMyContacts = useChatStore((state) => state.getMyContacts);
   const getMyChatPartners = useChatStore((state) => state.getMyChatPartners);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const theme = useThemeStore((state) => state.theme);
+  const colors = getAppTheme(theme).colors;
 
   const refreshLists = async () => {
     try {
@@ -50,44 +54,44 @@ export default function HomeScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
-        <View style={styles.headerCard}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <View style={[styles.headerCard, { backgroundColor: colors.cardStrong }]}>
           <View style={styles.headerTop}>
             <View style={styles.userRow}>
               <Avatar user={authUser} size={58} />
               <View style={styles.userCopy}>
-                <Text style={styles.name}>{getDisplayName(authUser)}</Text>
-                <Text style={styles.email}>{getEmail(authUser)}</Text>
+                <Text style={[styles.name, { color: colors.text }]}>{getDisplayName(authUser)}</Text>
+                <Text style={[styles.email, { color: colors.primarySoft }]}>{getEmail(authUser)}</Text>
               </View>
             </View>
 
             <View style={styles.actions}>
-              <Pressable onPress={() => navigation.navigate("Profile")} style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
-                <Text style={styles.secondaryButtonText}>Profile</Text>
+              <Pressable onPress={() => navigation.navigate("Profile")} style={({ pressed }) => [styles.secondaryButton, { backgroundColor: colors.surfaceMuted }, pressed && styles.pressed]}>
+                <Text style={[styles.secondaryButtonText, { color: colors.textInverse }]}>Profile</Text>
               </Pressable>
-              <Pressable onPress={logout} style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
-                <Text style={styles.secondaryButtonText}>Logout</Text>
+              <Pressable onPress={logout} style={({ pressed }) => [styles.secondaryButton, { backgroundColor: colors.surfaceMuted }, pressed && styles.pressed]}>
+                <Text style={[styles.secondaryButtonText, { color: colors.textInverse }]}>Logout</Text>
               </Pressable>
             </View>
           </View>
 
-          <Text style={styles.headerTitle}>Messages on the move</Text>
-          <Text style={styles.headerSubtitle}>Switch between recent chats and everyone in your network.</Text>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>Messages on the move</Text>
+          <Text style={[styles.headerSubtitle, { color: colors.textMuted }]}>Switch between recent chats and everyone in your network.</Text>
         </View>
 
         <View style={styles.tabs}>
-          <Pressable onPress={() => setActiveTab("chats")} style={[styles.tab, activeTab === "chats" && styles.tabActive]}>
-            <Text style={[styles.tabText, activeTab === "chats" && styles.tabTextActive]}>Chats</Text>
+          <Pressable onPress={() => setActiveTab("chats")} style={[styles.tab, { borderColor: colors.border, backgroundColor: colors.surface }, activeTab === "chats" && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+            <Text style={[styles.tabText, { color: colors.textMuted }, activeTab === "chats" && { color: colors.onPrimary }]}>Chats</Text>
           </Pressable>
-          <Pressable onPress={() => setActiveTab("contacts")} style={[styles.tab, activeTab === "contacts" && styles.tabActive]}>
-            <Text style={[styles.tabText, activeTab === "contacts" && styles.tabTextActive]}>Contacts</Text>
+          <Pressable onPress={() => setActiveTab("contacts")} style={[styles.tab, { borderColor: colors.border, backgroundColor: colors.surface }, activeTab === "contacts" && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+            <Text style={[styles.tabText, { color: colors.textMuted }, activeTab === "contacts" && { color: colors.onPrimary }]}>Contacts</Text>
           </Pressable>
         </View>
 
         {isUsersLoading && !data.length ? (
           <View style={styles.loadingState}>
-            <ActivityIndicator color="#22d3ee" />
+            <ActivityIndicator color={colors.primaryStrong} />
           </View>
         ) : (
           <FlatList
@@ -95,7 +99,7 @@ export default function HomeScreen({ navigation }) {
             keyExtractor={(item) => item._id}
             contentContainerStyle={data.length ? styles.listContent : styles.emptyWrap}
             ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-            refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor="#22d3ee" />}
+            refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor={colors.primaryStrong} colors={[colors.primaryStrong]} />}
             renderItem={({ item }) => (
               <UserListItem
                 user={item}
@@ -105,9 +109,9 @@ export default function HomeScreen({ navigation }) {
               />
             )}
             ListEmptyComponent={
-              <View style={styles.emptyCard}>
-                <Text style={styles.emptyTitle}>{activeTab === "chats" ? "No chats yet" : "No contacts found"}</Text>
-                <Text style={styles.emptyText}>
+              <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Text style={[styles.emptyTitle, { color: colors.text }]}>{activeTab === "chats" ? "No chats yet" : "No contacts found"}</Text>
+                <Text style={[styles.emptyText, { color: colors.textMuted }]}>
                   {activeTab === "chats"
                     ? "Start a conversation from the contacts tab and it will show up here."
                     : "Contacts will appear here once the backend returns users."}
@@ -124,18 +128,15 @@ export default function HomeScreen({ navigation }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#020617",
   },
   container: {
     flex: 1,
     paddingHorizontal: 18,
     paddingBottom: 18,
-    backgroundColor: "#020617",
   },
   headerCard: {
     padding: 18,
     borderRadius: 28,
-    backgroundColor: "#082f49",
     marginBottom: 18,
   },
   headerTop: {
@@ -153,12 +154,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   name: {
-    color: "#f8fafc",
     fontSize: 18,
     fontWeight: "800",
   },
   email: {
-    color: "#bae6fd",
     fontSize: 13,
     marginTop: 3,
   },
@@ -170,10 +169,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: "rgba(15, 23, 42, 0.55)",
   },
   secondaryButtonText: {
-    color: "#ecfeff",
     fontWeight: "700",
     fontSize: 13,
   },
@@ -202,20 +199,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#1e293b",
-    backgroundColor: "#0f172a",
     alignItems: "center",
   },
-  tabActive: {
-    backgroundColor: "#0891b2",
-    borderColor: "#0891b2",
-  },
   tabText: {
-    color: "#94a3b8",
     fontWeight: "700",
-  },
-  tabTextActive: {
-    color: "#ecfeff",
   },
   listContent: {
     paddingBottom: 12,
@@ -232,18 +219,14 @@ const styles = StyleSheet.create({
   emptyCard: {
     padding: 24,
     borderRadius: 24,
-    backgroundColor: "#0f172a",
     borderWidth: 1,
-    borderColor: "#1e293b",
   },
   emptyTitle: {
-    color: "#f8fafc",
     fontSize: 19,
     fontWeight: "800",
     marginBottom: 10,
   },
   emptyText: {
-    color: "#94a3b8",
     fontSize: 14,
     lineHeight: 22,
   },

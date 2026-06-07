@@ -15,10 +15,14 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Avatar from "../components/Avatar";
 import MessageBubble from "../components/MessageBubble";
+import ThemeToggleButton from "../components/ThemeToggleButton";
+import { Ionicons } from "@expo/vector-icons";
+import { getAppTheme } from "../lib/theme";
 import { pickImageAsBase64 } from "../lib/imagePicker";
 import { getDisplayName } from "../lib/users";
 import { useAuthStore } from "../store/useAuthStore";
 import { useChatStore } from "../store/useChatStore";
+import { useThemeStore } from "../store/useThemeStore";
 
 export default function ChatScreen({ navigation, route }) {
   const user = route.params?.user;
@@ -31,12 +35,13 @@ export default function ChatScreen({ navigation, route }) {
   const markConversationAsRead = useChatStore((state) => state.markConversationAsRead);
   const getMessagesByUserId = useChatStore((state) => state.getMessagesByUserId);
   const sendMessage = useChatStore((state) => state.sendMessage);
+  const theme = useThemeStore((state) => state.theme);
+  const colors = getAppTheme(theme).colors;
   const [text, setText] = useState("");
   const [imagePreview, setImagePreview] = useState(null);
   const [isSending, setIsSending] = useState(false);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const listRef = useRef(null);
-
   useEffect(() => {
     const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
     const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
@@ -55,9 +60,7 @@ export default function ChatScreen({ navigation, route }) {
   }, []);
 
   useEffect(() => {
-    if (!user?._id) {
-      return;
-    }
+    if (!user?._id) return;
 
     setSelectedUser(user);
     markConversationAsRead(user._id);
@@ -75,7 +78,7 @@ export default function ChatScreen({ navigation, route }) {
     return () => {
       setSelectedUser(null);
     };
-  }, [markConversationAsRead, user?._id]);
+  }, [markConversationAsRead, user?._id, setSelectedUser, getMessagesByUserId]);
 
   const handlePickImage = async () => {
     try {
@@ -123,18 +126,18 @@ export default function ChatScreen({ navigation, route }) {
   }, [isKeyboardVisible, draftText, messages.length]);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 0}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <KeyboardAvoidingView style={[styles.container, { backgroundColor: colors.background }]} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 0}>
         <View style={styles.header}>
-          <Pressable onPress={() => navigation.goBack()} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
-            <Text style={styles.backButtonText}>Back</Text>
+          <Pressable onPress={() => navigation.goBack()} style={({ pressed }) => [styles.backButton, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && styles.pressed]}>
+            <Text style={[styles.backButtonText, { color: colors.text }]}>Back</Text>
           </Pressable>
 
           <View style={styles.headerUser}>
             <Avatar user={user} size={46} />
             <View style={styles.headerCopy}>
-              <Text style={styles.headerTitle}>{getDisplayName(user)}</Text>
-              <Text style={styles.headerMeta}>{isOnline ? "Online" : "Offline"}</Text>
+              <Text style={[styles.headerTitle, { color: colors.text }]}>{getDisplayName(user)}</Text>
+              <Text style={[styles.headerMeta, { color: colors.textMuted }]}>{isOnline ? "Online" : "Offline"}</Text>
             </View>
           </View>
         </View>
@@ -152,46 +155,46 @@ export default function ChatScreen({ navigation, route }) {
           )}
           ListEmptyComponent={
             <View style={styles.emptyState}>
-              <Text style={styles.emptyTitle}>{isMessagesLoading ? "Loading conversation..." : "No messages yet"}</Text>
-              {!isMessagesLoading ? <Text style={styles.emptyText}>Say hello to start the chat.</Text> : null}
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>{isMessagesLoading ? "Loading conversation..." : "No messages yet"}</Text>
+              {!isMessagesLoading ? <Text style={[styles.emptyText, { color: colors.textMuted }]}>Say hello to start the chat.</Text> : null}
             </View>
           }
         />
 
         {isKeyboardVisible && draftText ? (
           <View style={styles.draftWrap}>
-            <Text style={styles.draftLabel}>Draft</Text>
-            <View style={styles.draftBubble}>
-              <Text style={styles.draftText}>{draftText}</Text>
+            <Text style={[styles.draftLabel, { color: colors.primarySoft }]}>Draft</Text>
+            <View style={[styles.draftBubble, { backgroundColor: colors.draft, borderColor: colors.draftBorder }]}>
+              <Text style={[styles.draftText, { color: colors.onPrimary }]}>{draftText}</Text>
             </View>
           </View>
         ) : null}
 
         {imagePreview ? (
-          <View style={styles.previewWrap}>
-            <Image source={{ uri: imagePreview }} style={styles.preview} />
+          <View style={[styles.previewWrap, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Image source={{ uri: imagePreview }} style={[styles.preview, { backgroundColor: colors.inputBackground }]} />
             <Pressable onPress={() => setImagePreview(null)}>
-              <Text style={styles.removePreview}>Remove</Text>
+              <Text style={[styles.removePreview, { color: colors.primarySoft }]}>Remove</Text>
             </Pressable>
           </View>
         ) : null}
 
-        <View style={[styles.inputRow, { paddingBottom: Math.max(insets.bottom, 12) }, isKeyboardVisible && styles.inputRowActive]}>
-          <Pressable onPress={handlePickImage} style={({ pressed }) => [styles.attachButton, pressed && styles.pressed]}>
-            <Text style={styles.attachText}>Photo</Text>
+        <View style={[styles.inputRow, { paddingBottom: Math.max(insets.bottom, 12), backgroundColor: colors.background, borderTopWidth: isKeyboardVisible ? 1 : 0, borderTopColor: colors.border }]}>
+          <Pressable onPress={handlePickImage} style={({ pressed }) => [styles.attachButton, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && styles.pressed]}>
+            <Text style={[styles.attachText, { color: colors.text }]}>Photo</Text>
           </Pressable>
 
           <TextInput
             value={text}
             onChangeText={setText}
             placeholder="Type a message..."
-            placeholderTextColor="#64748b"
+            placeholderTextColor={colors.textSoft}
             multiline
-            style={styles.input}
+            style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
           />
 
-          <Pressable onPress={handleSend} disabled={isSending} style={({ pressed }) => [styles.sendButton, pressed && styles.pressed, isSending && styles.sendButtonDisabled]}>
-            <Text style={styles.sendText}>{isSending ? "..." : "Send"}</Text>
+          <Pressable onPress={handleSend} disabled={isSending} style={({ pressed }) => [styles.sendButton, { backgroundColor: colors.primary }, pressed && styles.pressed, isSending && styles.sendButtonDisabled]}>
+            <Text style={[styles.sendText, { color: colors.onPrimary }]}>{isSending ? "..." : "Send"}</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -202,29 +205,26 @@ export default function ChatScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#020617",
   },
   container: {
     flex: 1,
-    backgroundColor: "#020617",
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    paddingHorizontal: 18,
-    paddingBottom: 12,
+    justifyContent: "space-between",
+    height: 74,
+    paddingHorizontal: 14,
+    paddingBottom: 0,
+    borderBottomWidth: 1,
   },
   backButton: {
     paddingHorizontal: 12,
     paddingVertical: 9,
     borderRadius: 999,
-    backgroundColor: "#0f172a",
     borderWidth: 1,
-    borderColor: "#1e293b",
   },
   backButtonText: {
-    color: "#e2e8f0",
     fontWeight: "700",
   },
   headerUser: {
@@ -233,18 +233,34 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
+  headerLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  headerRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  iconPad: {
+    padding: 8,
+    borderRadius: 999,
+  },
   headerCopy: {
     flex: 1,
   },
   headerTitle: {
-    color: "#f8fafc",
-    fontSize: 17,
-    fontWeight: "800",
+    fontSize: 16,
+    fontWeight: "700",
   },
   headerMeta: {
     marginTop: 2,
-    color: "#94a3b8",
     fontSize: 13,
+  },
+  headerEmail: {
+    marginTop: 2,
+    fontSize: 12,
   },
   messages: {
     flexGrow: 1,
@@ -258,22 +274,18 @@ const styles = StyleSheet.create({
     paddingTop: 120,
   },
   emptyTitle: {
-    color: "#f8fafc",
     fontSize: 18,
     fontWeight: "800",
   },
   emptyText: {
     marginTop: 8,
-    color: "#94a3b8",
   },
   previewWrap: {
     marginHorizontal: 18,
     marginBottom: 12,
     padding: 12,
     borderRadius: 18,
-    backgroundColor: "#0f172a",
     borderWidth: 1,
-    borderColor: "#1e293b",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -282,10 +294,8 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 16,
-    backgroundColor: "#020617",
   },
   removePreview: {
-    color: "#67e8f9",
     fontWeight: "700",
   },
   draftWrap: {
@@ -295,7 +305,6 @@ const styles = StyleSheet.create({
   },
   draftLabel: {
     marginBottom: 6,
-    color: "#67e8f9",
     fontSize: 12,
     fontWeight: "700",
     textTransform: "uppercase",
@@ -307,12 +316,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 22,
     borderBottomRightRadius: 8,
-    backgroundColor: "#155e75",
     borderWidth: 1,
-    borderColor: "#22d3ee",
   },
   draftText: {
-    color: "#ecfeff",
     fontSize: 15,
     lineHeight: 21,
   },
@@ -322,22 +328,17 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 18,
     paddingBottom: 18,
-    backgroundColor: "#020617",
   },
   inputRowActive: {
     borderTopWidth: 1,
-    borderTopColor: "#0f172a",
   },
   attachButton: {
     paddingHorizontal: 14,
     paddingVertical: 14,
     borderRadius: 18,
-    backgroundColor: "#0f172a",
     borderWidth: 1,
-    borderColor: "#1e293b",
   },
   attachText: {
-    color: "#e2e8f0",
     fontWeight: "700",
   },
   input: {
@@ -347,23 +348,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderRadius: 18,
-    backgroundColor: "#0f172a",
     borderWidth: 1,
-    borderColor: "#1e293b",
-    color: "#f8fafc",
     textAlignVertical: "top",
   },
   sendButton: {
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderRadius: 18,
-    backgroundColor: "#0891b2",
   },
   sendButtonDisabled: {
     opacity: 0.7,
   },
   sendText: {
-    color: "#ecfeff",
     fontWeight: "800",
   },
   pressed: {
