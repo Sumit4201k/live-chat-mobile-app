@@ -1,5 +1,16 @@
 # Live Chat App
 
+## Screenshots
+
+| Home Screen | Chat Screen |
+| --- | --- |
+| ![Home Screen](MobileApp/assets/ChatPages.jpeg) | ![Chat Screen](MobileApp/assets/Message.jpeg) |
+
+| Login Screen | Profile Screen |
+| --- | --- |
+| ![Login Screen](MobileApp/assets/Login.jpeg) | ![Profile Screen](MobileApp/assets/ProfilePage.jpeg) |
+
+
 This project is a real-time chat application with:
 
 - `MobileApp/` - Expo React Native frontend
