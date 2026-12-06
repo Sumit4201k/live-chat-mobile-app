@@ -1,5 +1,7 @@
 # live-chat-mobile-app
 
+> **Download Android APK:** Get the latest installable build from [GitHub Releases](https://github.com/Sumit4201k/live-chat-mobile-app/releases/latest) (connects to the live backend at `https://live-chat-2o2o.onrender.com`).
+
 ## Screenshots
 
 | Home Screen | Chat Screen |

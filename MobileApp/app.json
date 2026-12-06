@@ -25,7 +25,10 @@
         "foregroundImage": "./assets/logo.png",
         "backgroundColor": "#020617"
       },
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -39,6 +42,11 @@
           "photosPermission": "Allow Live Chat to choose profile pictures and message images."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "bd303230-55f9-47d2-a512-f8374fcbacd6"
+      }
+    }
   }
 }
