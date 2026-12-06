@@ -1,5 +1,5 @@
 {
-  "name": "live-chat",
+  "name": "live-chat-mobile-app",
   "version": "1.0.0",
   "description": "Real-time chat app with an Expo mobile client and Node.js backend.",
   "main": "index.js",

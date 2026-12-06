@@ -1,4 +1,4 @@
-# Live Chat App
+# live-chat-mobile-app
 
 ## Screenshots
 
@@ -48,7 +48,7 @@ The mobile app talks to the backend with:
 ## Project Structure
 
 ```text
-LIVE-CHAT-APP/
+live-chat-mobile-app/
 |-- Backend/
 |   |-- src/
 |   |   |-- controllers/
@@ -87,7 +87,7 @@ Optional services used by the project:
 
 ```bash
 git clone <your-repo-url>
-cd LIVE-CHAT-APP
+cd live-chat-mobile-app
 ```
 
 Install backend dependencies:

@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Live Chat Mobile",
-    "slug": "live-chat-mobile",
+    "name": "Live Chat Mobile App",
+    "slug": "live-chat-mobile-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/logo.png",
