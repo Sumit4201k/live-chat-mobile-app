@@ -11,6 +11,7 @@ export const connectSocket = ({ token, onOnlineUsers }) => {
   if (!socketInstance) {
     socketInstance = io(SOCKET_ORIGIN, {
       autoConnect: false,
+      transports: ["websocket"],
     });
   }
 

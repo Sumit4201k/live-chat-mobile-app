@@ -6,7 +6,7 @@ export const TOKEN_KEY = "jwt_token";
 
 const axiosInstance = axios.create({
   baseURL: `${API_ORIGIN}/api`,
-  timeout: 10000,
+  timeout: 45000,
 });
 
 axiosInstance.interceptors.request.use(

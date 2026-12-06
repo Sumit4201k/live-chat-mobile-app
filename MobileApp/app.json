@@ -20,6 +20,7 @@
       }
     },
     "android": {
+      "package": "com.sumit4201k.livechat",
       "adaptiveIcon": {
         "foregroundImage": "./assets/logo.png",
         "backgroundColor": "#020617"
