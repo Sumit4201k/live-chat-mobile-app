@@ -39,10 +39,12 @@ export const useAuthStore = create((set, get) => ({
       const response = await axiosInstance.get("/auth/check");
       const { user } = extractAuthPayload(response.data);
 
+      useChatStore.getState().setCurrentUserId(user?._id || null);
       set({ authUser: user });
       await get().connectSocket(token);
     } catch (error) {
       await SecureStore.deleteItemAsync(TOKEN_KEY);
+      useChatStore.getState().setCurrentUserId(null);
       useChatStore.getState().cleanupRealtimeMessages();
       disconnectSocket();
       set({ authUser: null, onlineUsers: [] });
@@ -62,6 +64,7 @@ export const useAuthStore = create((set, get) => ({
         await SecureStore.setItemAsync(TOKEN_KEY, token);
       }
 
+      useChatStore.getState().setCurrentUserId(user?._id || null);
       set({ authUser: user });
       await get().connectSocket(token);
       return user;
@@ -83,6 +86,7 @@ export const useAuthStore = create((set, get) => ({
         await SecureStore.setItemAsync(TOKEN_KEY, token);
       }
 
+      useChatStore.getState().setCurrentUserId(user?._id || null);
       set({ authUser: user });
       await get().connectSocket(token);
       return user;
@@ -100,6 +104,7 @@ export const useAuthStore = create((set, get) => ({
       // Clearing local auth state is enough even if the backend cookie is absent.
     } finally {
       await SecureStore.deleteItemAsync(TOKEN_KEY);
+      useChatStore.getState().setCurrentUserId(null);
       useChatStore.getState().cleanupRealtimeMessages();
       disconnectSocket();
       set({ authUser: null, onlineUsers: [] });

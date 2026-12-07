@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import axiosInstance from "../lib/axios";
+import { decryptMessage, deriveChatKey, encryptMessage } from "../lib/crypto";
 import { getErrorMessage } from "../lib/errors";
 import { getSocket } from "../lib/socket";
 import { getDisplayName } from "../lib/users";
@@ -19,6 +20,7 @@ const moveUserToFront = (users, nextUser) => {
 };
 
 export const useChatStore = create((set, get) => ({
+  currentUserId: null,
   allContacts: [],
   chats: [],
   messages: [],
@@ -29,6 +31,7 @@ export const useChatStore = create((set, get) => ({
   isUsersLoading: false,
   isMessagesLoading: false,
 
+  setCurrentUserId: (currentUserId) => set({ currentUserId }),
   setActiveTab: (tab) => set({ activeTab: tab }),
   setSelectedUser: (user) => set({ selectedUser: user }),
   clearIncomingNotification: () => set({ incomingNotification: null }),
@@ -80,7 +83,17 @@ export const useChatStore = create((set, get) => ({
 
     try {
       const response = await axiosInstance.get(`/message/${userId}`);
-      set({ messages: response.data });
+      const myId = get().currentUserId;
+      const key = myId ? deriveChatKey(myId, userId) : null;
+
+      const decryptedMessages = (response.data || []).map((msg) => {
+        if (!key || !msg?.text) {
+          return msg;
+        }
+        return { ...msg, text: decryptMessage(msg.text, key) };
+      });
+
+      set({ messages: decryptedMessages });
     } catch (error) {
       throw new Error(getErrorMessage(error, "Could not load messages"));
     } finally {
@@ -90,19 +103,32 @@ export const useChatStore = create((set, get) => ({
 
   sendMessage: async ({ receiverId, text, image }) => {
     try {
-      const response = await axiosInstance.post(`/message/send/${receiverId}`, { text, image });
+      const myId = get().currentUserId;
+      const trimmedText = typeof text === "string" ? text.trim() : "";
+      const key = myId ? deriveChatKey(myId, receiverId) : null;
+      const payloadText = key && trimmedText ? encryptMessage(trimmedText, key) : trimmedText;
+
+      const response = await axiosInstance.post(`/message/send/${receiverId}`, {
+        text: payloadText,
+        image,
+      });
+
+      const savedMessage =
+        key && response.data?.text
+          ? { ...response.data, text: decryptMessage(response.data.text, key) }
+          : response.data;
 
       set((state) => {
         const receiver =
           findUserById(state.chats, receiverId) || findUserById(state.allContacts, receiverId);
 
         return {
-          messages: [...state.messages, response.data],
+          messages: [...state.messages, savedMessage],
           chats: receiver ? moveUserToFront(state.chats, receiver) : state.chats,
         };
       });
 
-      return response.data;
+      return savedMessage;
     } catch (error) {
       throw new Error(getErrorMessage(error, "Could not send the message"));
     }
@@ -116,11 +142,15 @@ export const useChatStore = create((set, get) => ({
 
     realtimeListener = (newMessage) => {
       const senderId = String(newMessage?.senderId || "");
-      const senderUser =
-        findUserById(get().chats, senderId) || findUserById(get().allContacts, senderId);
+      const myId = get().currentUserId;
+      const key = myId && senderId ? deriveChatKey(myId, senderId) : null;
+      const decryptedMessage =
+        key && newMessage?.text
+          ? { ...newMessage, text: decryptMessage(newMessage.text, key) }
+          : newMessage;
 
       set((state) => {
-        const alreadyAdded = state.messages.some((message) => message._id === newMessage._id);
+        const alreadyAdded = state.messages.some((message) => message._id === decryptedMessage._id);
         const selectedUserId = String(state.selectedUser?._id || "");
         const nextSenderUser =
           findUserById(state.chats, senderId) || findUserById(state.allContacts, senderId);
@@ -133,7 +163,7 @@ export const useChatStore = create((set, get) => ({
         if (selectedUserId && selectedUserId === senderId) {
           return {
             chats: nextChats,
-            messages: [...state.messages, newMessage],
+            messages: [...state.messages, decryptedMessage],
           };
         }
 
@@ -144,11 +174,11 @@ export const useChatStore = create((set, get) => ({
             [senderId]: (state.unreadCounts[senderId] || 0) + 1,
           },
           incomingNotification: {
-            id: newMessage._id || `${senderId}-${Date.now()}`,
+            id: decryptedMessage._id || `${senderId}-${Date.now()}`,
             senderId,
             user: nextSenderUser || { _id: senderId },
             title: nextSenderUser ? getDisplayName(nextSenderUser) : "New message",
-            body: newMessage?.text?.trim() || "Sent you an image",
+            body: decryptedMessage?.text?.trim() || "Sent you an image",
           },
         };
       });

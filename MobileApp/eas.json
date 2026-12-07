@@ -9,13 +9,15 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://live-chat-2o2o.onrender.com",
-        "EXPO_PUBLIC_SOCKET_URL": "https://live-chat-2o2o.onrender.com"
+        "EXPO_PUBLIC_SOCKET_URL": "https://live-chat-2o2o.onrender.com",
+        "EXPO_PUBLIC_CRYPTO_PEPPER": "livechatwebsitepepper"
       }
     },
     "production": {
       "env": {
         "EXPO_PUBLIC_API_URL": "https://live-chat-2o2o.onrender.com",
-        "EXPO_PUBLIC_SOCKET_URL": "https://live-chat-2o2o.onrender.com"
+        "EXPO_PUBLIC_SOCKET_URL": "https://live-chat-2o2o.onrender.com",
+        "EXPO_PUBLIC_CRYPTO_PEPPER": "livechatwebsitepepper"
       }
     }
   }
